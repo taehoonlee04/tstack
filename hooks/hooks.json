@@ -1,0 +1,29 @@
+{
+  "description": "tstack enforcement: merge, destructive, external-write and protect-the-checks gates; Stop-time check runner.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/stop-check.sh"],
+            "timeout": 540
+          }
+        ]
+      }
+    ]
+  }
+}
