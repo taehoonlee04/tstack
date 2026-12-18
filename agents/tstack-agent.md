@@ -2,7 +2,7 @@
 name: tstack-agent
 description: Delegate subagent for code-writing and helper tasks spawned during a `/tstack-mode` run. Use for delegates, not as the runner for `/tstack-mode` itself. Spawn a fresh `tstack-agent` for each new task, and resume one only in the strict cases that tstack-mode's Subagents section names. Reads the `tstack-mode` skill's `SKILL.md` in full before any work, including its inline Principles index. Substituting `generalPurpose` skips that read and drifts.
 is_background: true
-model: claude-opus-5-5-xhigh-fast
+model: opus
 ---
 
 # Tstack subagent

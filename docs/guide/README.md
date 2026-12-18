@@ -1,5 +1,7 @@
 # The tstack guide
 
+> **tstack note.** This guide is pstack's, written for Cursor. The workflow ideas carry over; paths and install steps differ. In Claude Code use `claude --plugin-dir <path-to-tstack>`, read `../harness/claude-code.md` for name mappings, and see the repo README for what tstack adds (hooks, templates, `harden-repo`). Chapters still say `.cursor/...` in places; I have not rewritten them.
+
 tstack works best when you stop micromanaging the agent. You describe what you want and how you'll know it's done. `/tstack-mode` picks the playbook, runs the other skills as the steps need them, and shows you the evidence. This guide teaches that habit with realistic prompts.
 
 Here's what you'll learn:

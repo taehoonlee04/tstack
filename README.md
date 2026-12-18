@@ -1,293 +1,62 @@
 # tstack
 
-i'm [poteto](https://x.com/poteto). i'm not a president or ceo, but i've worked with millions of lines of code at Meta, Netflix, and Cursor. i'm also on the react core team where i help build and maintain react compiler.
+A Claude Code plugin for rigorous, parallelizable agent work. It is a fork of **pstack** by Lauren Tan (MIT), with the enforcement layer that Anthropic's [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) says long unattended sessions need.
 
-there's a growing sense that ai writes too much slop code. i agree. i don't want to ship like a team of twenty slop artists. throughput without quality is not a goal i aspire to. if you want to go fast, go deep first. 
+<!-- count:skills=62 --> <!-- count:playbooks=22 --> <!-- count:principles=26 -->
 
-**tstack is my answer.** these are the same skills i use every day to ship high quality code at Cursor. this turns cursor into a real engineering team. the goal is not to maximize loc, in fact it's the opposite. tstack helps you write less, but higher quality code.
+## Where this comes from
 
-**tstack gives you fearless parallelism.** when you can go deep on one agent and trust it to write good, verifiable code, you can truly parallelize with confidence. start multiple agents up with `tstack-mode` and trust that they'll apply rigorous engineering principles to their work.
+- **pstack** ([cursor/plugins](https://github.com/cursor/plugins), `pstack/`, version 0.15.51, commit `6ddd435`) supplies the skills, playbooks, principles and the `watch-pr` tool. It was written for Cursor; its Claude Code build is a generated copy plus an adapter document. Credit and the MIT license are in [LICENSE](./LICENSE) and [UPSTREAM.md](./UPSTREAM.md). The first commit in this repo is that tree, unmodified, so `git diff 695d087..HEAD` is exactly what tstack changed.
+- **The post** (Lydia Hallie, 2026-12-16) argues that best practice moved from the prompt to the setup: wherever you leave the loop, the model, the harness or the environment must take over, and hard rules belong in deny rules, hooks and CI, not prose.
 
-**cursor gives you the best of all worlds.** every frontier model has its strengths and weaknesses. use any model with tstack. in fact, many of my skills use multi-model workflows to take advantage of each model's unique strengths.
+## What I found
 
-fork it. improve it. make it yours. PRs are welcome! 
+I read all 60 pstack skills, the playbooks, the scripts and the docs against the post ([docs/map.md](./docs/map.md)). The result, from the readers' own labels: of 108 mapped items, 5 are enforced by deterministic code, 48 are procedures the agent polices itself, and 48 are advisory prose. pstack's principle *encode lessons in structure* ("the instruction is the symptom") was not applied to pstack. Its autonomy rules also contradicted each other, and several of its guarantees quietly failed under Claude Code. [docs/gaps.md](./docs/gaps.md) lists 30 gaps and the status of each, including what I did not fix.
 
-## install
+## What tstack adds
 
-```bash
-/add-plugin tstack
-```
-
-in claude code:
-
-```bash
-/plugin marketplace add cursor/plugins
-/plugin install tstack@cursor-plugins
-```
-
-claude code leaves auto-update off for third-party marketplaces, so tstack stays on the version you installed. to turn it on, run `/plugin`, open the **marketplaces** tab, select `cursor-plugins`, and choose **enable auto-update**. to update once by hand, run `claude plugin update tstack@cursor-plugins`.
-
-claude code prefixes plugin commands and agents, so `/tstack-mode` is `/tstack:tstack-mode`. the [claude code adapter](./docs/harness/claude-code.md) maps every other cursor name. in claude code, `/tstack:setup-tstack` writes your model choices to `~/.claude/rules/tstack-models.md`, and a step that needs a cursor-only feature, such as bugbot or automations, is skipped with a one-line note.
-
-claude code installs a generated copy of tstack, including this readme and the guide, from [`harness/tstack/`](https://github.com/cursor/plugins/tree/main/harness/tstack) at the repository root. after you change tstack, run `node scripts/generate-tstack-harness-trees.mjs` from the repository root and commit the result. ci fails while the generated copy is out of date.
-
-## get started
-
-two steps:
-
-1. run [`/setup-tstack`](./skills/setup-tstack/SKILL.md), pick a reasoning budget, and choose which models you want.
-2. use [`/tstack-mode`](./skills/tstack-mode/SKILL.md) whenever you're doing anything that requires rigor.
-
-new here? the [tstack guide](./docs/guide/README.md) walks you through a first real task, from setup and prompting through verification and overnight runs. stuck, or unsure which skill fits? ask [`/tstack-help`](./skills/tstack-help/SKILL.md).
-
-that's it. the other skills are situational, and the mode skill uses them for you as needed. out of the box, code delegates (feature, refactoring, bug fix, perf, hillclimb), prose, and judgment go to opus 5.5 at xhigh, and no role runs above xhigh. outside a review panel, fable 5.2 runs only when you name it or after two opus 5.5 runs of the same brief fail. the default panel is fable 5.2 / opus 5.5 / gemini 4 neon. [`/setup-tstack`](./skills/setup-tstack/SKILL.md) changes any of it.
-
-## usage
-
-use [`/tstack-mode`](./skills/tstack-mode/SKILL.md) at the start of a task. it reads your request, picks from a set of playbooks, and runs the other skills as the steps need them.
-
-pick `/tstack-mode` from the `/` menu before you type your task, so cursor attaches the skill to the message.
-
-### just use [`/tstack-mode`](./skills/tstack-mode/SKILL.md)
-
-this skill is the main shortcut. i use it whenever i need the agent to do rigorous engineering work. it comes with twenty-two playbooks:
-
-```
-/tstack-mode this pr has a subtle bug where the scroll drifts every 750ms even when idle. repro
-first, then fix and verify.
-```
-
-```
-/tstack-mode i'm going to bed. land the stack even if ci flakes. i want everything merged by
-morning.
-```
-
-<details>
-<summary>the twenty-two playbooks</summary>
-
-| playbook | for |
-|---|---|
-| [investigation](./skills/tstack-mode/playbooks/investigation.md) | a read-only question. how does x work, why was y built this way, are we sure. |
-| [bug fix](./skills/tstack-mode/playbooks/bug-fix.md) | reproduce a defect, root-cause it, and fix with runtime evidence. |
-| [perf](./skills/tstack-mode/playbooks/perf-issue.md) | trace a measured slowness and improve it against a baseline. |
-| [hillclimb](./skills/tstack-mode/playbooks/hillclimb.md) | sustained, scientific improvement of one metric against a target, looping hypotheses with before/after measurement and one commit per accepted win. |
-| [runtime forensics](./skills/tstack-mode/playbooks/runtime-forensics.md) | diagnose a live symptom (leak, idle-cpu spin, glitch) from instrumentation. |
-| [trace forensics](./skills/tstack-mode/playbooks/trace-forensics.md) | diagnose a captured profiling artifact (cpuprofile, trace, spindump, heap snapshot). |
-| [feature](./skills/tstack-mode/playbooks/feature.md) | new or changed behavior, built from a named data shape. |
-| [refactoring](./skills/tstack-mode/playbooks/refactoring.md) | a behavior-preserving change to structure or shape. |
-| [prototype](./skills/tstack-mode/playbooks/prototype.md) | a throwaway sketch to make a design or behavioral decision cheaply, or to settle an empirical fork by observing it. |
-| [visual parity](./skills/tstack-mode/playbooks/visual-parity.md) | pixel-exact ui equivalence between two implementations. |
-| [authoring a skill](./skills/tstack-mode/playbooks/authoring-a-skill.md) | writing or editing a SKILL.md. |
-| [eval](./skills/tstack-mode/playbooks/eval.md) | test how a skill or prompt change affects agent behavior, blinded. |
-| [babysit](./skills/tstack-mode/playbooks/babysit.md) | drive a pr or a stack to merge-ready: conflicts, review threads, ci. |
-| [shipping](./skills/tstack-mode/playbooks/shipping.md) | independently verify a green stack, then land the contiguous verified run bottom-up through github by default or origin when available. |
-| [autonomous run](./skills/tstack-mode/playbooks/autonomous-run.md) | drive a long task to completion without stopping. |
-| [autopilot-full](./skills/tstack-mode/playbooks/autopilot-full.md) | run independent prs to merged with one owner per pr. a swarm verifies each code-ready head, and every later change to the patch gets a fresh check. |
-| [autopilot-stack](./skills/tstack-mode/playbooks/autopilot-stack.md) | autopilot-full without the merge. build and verify prs for the operator to review and land, stacking a pr only on a pr it builds on. |
-| [session pickup](./skills/tstack-mode/playbooks/session-pickup.md) | resume or take over a prior agent's in-flight work. |
-| [pause safely](./skills/tstack-mode/playbooks/pause-safely.md) | suspend in-flight work cleanly so it can be resumed later. |
-| [multi-phase plan](./skills/tstack-mode/playbooks/multi-phase-plan.md) | work that spans phases or stacked PRs. |
-| [worktree cleanup](./skills/tstack-mode/playbooks/worktree-cleanup.md) | reclaim disk by pruning merged or abandoned worktrees and stale ios simulators, safety-gated. |
-| [opening a pr](./skills/tstack-mode/playbooks/opening-a-pr.md) | open a ready pr from small ordered commits with a conventional commits title and a briefing-style body. invoked at the end of every other playbook. |
-
-</details>
-
-
-
-when invoked it:
-
-1. matches your task to a [playbook](./skills/tstack-mode/playbooks/) and opens a todo list whose first items are its steps, copied in verbatim.
-2. routes to the other skills as the steps fire.
-3. writes unslopped replies framed for the consumer and the maintainer.
-
-the full rules and playbooks live in [`skills/tstack-mode/SKILL.md`](./skills/tstack-mode/SKILL.md).
-
-to keep [`/tstack-mode`](./skills/tstack-mode/SKILL.md) on across turns, pick it from the `/` menu and press option+enter (mac) or alt+enter (windows) instead of enter. that makes it a [custom mode](https://cursor.com/docs/skills#using-a-skill-as-a-custom-mode), which cursor offers in the agents window and the cli. it stays in context every turn until you exit the mode. plain enter attaches it to one message only.
-
-[`/tstack-mode`](./skills/tstack-mode/SKILL.md) works extremely well with cursor's `/loop` command. you can make cursor work for many hours without sacrificing rigor.
-
-## skills
-
-[`/tstack-mode`](./skills/tstack-mode/SKILL.md) runs most of these for you when a step needs them (`why`, `architect`, `arena`, `swarm`, `interrogate`, `unslop`, `no-comments`, `technical-writing`, `tdd`, and the principles). the table below is for when you want one directly:
-
-```
-/how do we cancel runs? do we have an n+1 when we look up every run to cancel?
-```
-
-```
-/interrogate review this pr.
-```
-
-<details>
-<summary>all skills</summary>
-
-| skill | use it when |
-|---|---|
-| [`/tstack-mode`](./skills/tstack-mode/SKILL.md) | default entry point for any non-trivial task. |
-| [`/tstack-help`](./skills/tstack-help/SKILL.md) | you're new to tstack, or unsure which skill, playbook, or principle fits. finds out what you're trying to do, answers that part, and hands you a prompt to type. runs only when you type `/tstack-help`. |
-| [`/in-your-own-words`](./skills/in-your-own-words/SKILL.md) | you want the agent to play back your goal and the problem before it starts. runs only when you type `/in-your-own-words`. |
-| [`/sharpen`](./skills/sharpen/SKILL.md) | you want a prompt made deeper, not bigger, before you send it: what a top professional would do that you didn't ask for, the raw material they'd start from, their methods and tools, and an outside check that the result is right. hands back the rewritten prompt, which asks the agent to prototype any choice an experiment can settle and leaves product and preference choices to you. doesn't do the task. runs only when you type `/sharpen`. |
-| [`/reframe`](./skills/reframe/SKILL.md) | you can't name what you're building, so you can't ask an agent for it clearly. starts from your files and your own words. if they could describe more than one problem, it lists the two or three it could be, with the sign that tells each apart, and picks the likeliest. then it gives 8 to 12 expert terms ranked by how much they'd change what you build, each tied to the part of your description it names and to a real project whose link it checked. borrows terms from 2 or 3 neighboring fields that solved the same problem under other names, says where each analogy breaks, then rewrites your description with the new words. runs only when you type `/reframe`. |
-| [`/how`](./skills/how/SKILL.md) | you want a walkthrough of how a subsystem works. |
-| [`/why`](./skills/why/SKILL.md) | you want to know why something was built this way. answers from the record, not the code: the commits and pr discussions that introduced it and each later change, and other sources when that trail is thin. cites what the authors wrote, marks its own inferences, and says what the record does not answer. |
-| [`/recall`](./skills/recall/SKILL.md) | you're starting or resuming work and want your recent context on a topic rebuilt from your own chat history and the shared record, handed back as a tight current-state brief. |
-| [`/ketchup`](./skills/ketchup/SKILL.md) | you want what changed in this chat since your last message, in plain words and small visuals, with every item waiting on you listed and decidable from the reply alone, even when that makes the reply long. |
-| [`/ketchup-video`](./skills/ketchup-video/SKILL.md) | you want the `/ketchup` catch-up as a short subtitled video of slides, with the calls waiting on you as text under it. |
-| [`/blast-radius`](./skills/blast-radius/SKILL.md) | you have a small-looking change and want to know what else it could break, with the one fact it's safe because of proven by running code, not asserted. |
-| [`/architect`](./skills/architect/SKILL.md) | you're about to write code that crosses a function boundary and want the caller's usage, types, and module shape settled first. |
-| [`/arena`](./skills/arena/SKILL.md) | you want N parallel attempts at the same thing, then to grab the best parts of each. |
-| [`/swarm`](./skills/swarm/SKILL.md) | you want N parallel workers across different slices or races, then one aggregated report. |
-| [`/interrogate`](./skills/interrogate/SKILL.md) | you have a diff and want different models to try to break it, keeping only findings a run proves. |
-| [`/automate-me`](./skills/automate-me/SKILL.md) | you want your own `-mode` skill, drafted from how you've actually worked. |
-| [`/make-bot-ui`](./skills/make-bot-ui/SKILL.md) | you want a page or dashboard whose buttons wake a Grok Bot over a webhook, including the sender-key handoff and Tailscale. |
-| [`/setup-tstack`](./skills/setup-tstack/SKILL.md) | you want to pick which models tstack uses per role. detects your models and writes a config rule. |
-| [`/reflect`](./skills/reflect/SKILL.md) | a long task landed and you want the recipe captured as a skill edit. |
-| [`/correct`](./skills/correct/SKILL.md) | you keep correcting agents for the same mistakes. mines history for mistake classes, fixes each at the highest level that works (architecture, then types, lint, and ci, then tests, with docs last), and keeps a table pairing each rule with what enforces it. |
-| [`/no-prose`](./skills/no-prose/SKILL.md) | you want to cut agent-facing markdown bloat. inventories docs, rules, and skills, replaces enforceable claims with code, types, lints, or tests, deletes dead prose, and drops surviving text that fails blinded ablation. |
-| [`/teach`](./skills/teach/SKILL.md) | you want to actually understand a change or subsystem, not just have it summarized. runs how + why and weaves one plain explanation, built up diagram by diagram. |
-| [`/tdd`](./skills/tdd/SKILL.md) | you're fixing a bug and there's a cheap local test path. write the failing test first, then the fix. |
-| [`/benchmark-checklist`](./skills/benchmark-checklist/SKILL.md) | you ran a benchmark or measured a speedup or regression. vets the number (limiter, tuning, errors, repeat runs, end-to-end relevance) before you report or act on it. |
-| [`/no-comments`](./skills/no-comments/SKILL.md) | strip comments before review; spawns Comment Reviewer, fixes accepted findings, offers encodings for claimed constraints. |
-| [`/typescript-best-practices`](./skills/typescript-best-practices/SKILL.md) | you're reading or editing typescript. grounds the type-system-discipline principle in syntax. |
-| [`/figure-it-out`](./skills/figure-it-out/SKILL.md) | no bundled playbook fits. designs a rigorous, auditable playbook for the task. |
-| [`/show-me-your-work`](./skills/show-me-your-work/SKILL.md) | you want a reviewable decision trail. logs decisions to a tsv you can commit. |
-| [`/create-verification-skill`](./skills/create-verification-skill/SKILL.md) | your project has no scripted way to prove app behavior. generates a project-local verify skill with a feature map, for any language or platform. |
-| [`/maintain-verification-skill`](./skills/maintain-verification-skill/SKILL.md) | your verify skill's feature map has drifted from the app. source wave + one live pass, at most one PR of proven corrections. |
-| [`/create-formal-verification-skill`](./skills/create-formal-verification-skill/SKILL.md) | tests can't reach the case that breaks a race, retry, state machine, parser, or unsafe code. verifies one property with the tool that fits and generates a project-local skill to recheck it on every change. |
-| [`/maintain-formal-verification-skill`](./skills/maintain-formal-verification-skill/SKILL.md) | code your formal verification covers has changed since it was last checked. updates the model, harness, or properties to match the code, reruns, and says whether each failure is drift in the verification or a bug in the code. |
-| [`/statechart`](./skills/statechart/SKILL.md) | someone who owns the behavior or proof needs to see it, not read a spec. checks a tla+ model or a lean 4 proof, draws it as mermaid, marks each rule break or unproven gap, and gives the shortest path to each one. |
-| [`/unslop`](./skills/unslop/SKILL.md) | you're cleaning up writing. removes AI tells. |
-| [`/bro`](./skills/bro/SKILL.md) | you want the last message restated in plain human language, no jargon. |
-| [`/technical-writing`](./skills/technical-writing/SKILL.md) | layered doc standard (Diátaxis + Google developer style + STE + Global English) for docs, RFCs, readmes, PR descriptions, commit messages. |
-
-</details>
-
-
-
-### examples
-
-mostly i type [`/tstack-mode`](./skills/tstack-mode/SKILL.md) at the start of a task and let it route to a playbook. the other skills fire as the steps need them. a few i reach for directly.
-
-
-<details>
-<summary>all the examples</summary>
-
-```
-bug fix:           /tstack-mode this pr has a subtle bug where the scroll drifts every 750ms even
-                   when idle. repro first, then fix and verify.
-perf:              /tstack-mode a big list takes a second or two to load even though we virtualize.
-                   run a cpu trace and tell me why.
-feature:           /tstack-mode build a small feature behind a feature flag. verify it really works.
-prototype:         /tstack-mode build two prototypes of the markdown renderer so we can compare.
-                   spawn an agent for each.
-multi-phase:       /tstack-mode open source these skills as a plugin. nothing internal leaks, work
-                   in a temp dir, show me the dependency graph first.
-overnight run:     /tstack-mode i'm going to bed. land the stack even if ci flakes. i want
-                   everything merged by morning.
-babysit:           /tstack-mode check on pr 123. anything outstanding?
-visual parity:     /tstack-mode the row spacing is too tall when this flag is on. the second image
-                   is correct. repro and fix until it matches.
-figure it out:     /tstack-mode i'm stepping away. migrate every caller from the synchronous store
-                   to the new async one, keeping behavior identical. i want to trust it was done
-                   right when i'm back.
-how:               /how do we cancel runs? do we have an n+1 when we look up every run to cancel?
-why:               /why is this feature flag not on yet?
-architect:         design this instrumentation to be high signal with no false positives. /architect
-                   this first.
-arena:             /arena take my prompt to the arena verbatim. i want to compare their proposals
-                   with yours.
-swarm:             /swarm check every package under packages/ against its check.sh. one worker per
-                   package. one report.
-interrogate:       /interrogate review this pr.
-tdd:               /tdd implement
-unslop:            can we unslop and tighten the new changes?
-reflect:           /reflect that took too long. capture what we learned so the next run doesn't
-                   repeat it.
-correct:           /correct
-no-prose:          /no-prose
-show-me-your-work: /show-me-your-work keep a decision trail i can review when i'm back.
-automate-me:       /automate-me
-help:              /tstack-help which skill should i use to review this branch?
-```
-
-</details>
-
-## the `tstack-agent` and Comment Reviewer subagents
-
-[`/tstack-mode`](./skills/tstack-mode/SKILL.md) runs in the chat that receives it. that chat owns the playbook, the todo list, and every subagent spawn.
-
-tstack also ships [`subagent_type: "tstack-agent"`](./agents/tstack-agent.md) as the wrapper for delegates spawned during a run. it reads `tstack-mode` in full, including its inline principles index, before doing any work. substituting `generalPurpose` skips that read and drifts. do not spawn `tstack-agent` to run the playbook itself.
-
-[`/tstack-mode`](./skills/tstack-mode/SKILL.md) and [`subagent_type: "tstack-agent"`](./agents/tstack-agent.md) route through the same wrapper.
-
-tstack also ships [Comment Reviewer](./agents/comment-reviewer.md), a read-only comment reviewer available as `subagent_type: "comment-reviewer"`. usually invoke it through [`/no-comments`](./skills/no-comments/SKILL.md), not directly.
-
-## principles
-
-twenty-four short skills, one principle each. `tstack-mode` indexes them inline and reads that index at task start. the standalone files are there so other skills can reference a principle by name, and so the index can point at the full rule for each.
-
-<details>
-<summary>all twenty-four principles</summary>
-
-| principle | group | rule |
+| Addition | What it does | How it was checked |
 |---|---|---|
-| [laziness-protocol](./skills/principle-laziness-protocol/SKILL.md) | core | Bias toward deletion and the smallest change that solves the problem. |
-| [foundational-thinking](./skills/principle-foundational-thinking/SKILL.md) | core | Apply before writing logic: choosing core types and data structures, sequencing scaffold-vs-feature work, asking what concurrent actors share. Get the data structures right so downstream code becomes obvious. |
-| [redesign-from-first-principles](./skills/principle-redesign-from-first-principles/SKILL.md) | core | Redesign as if the requirement had been a foundational assumption from day one, instead of bolting it on. |
-| [attack-the-premise](./skills/principle-attack-the-premise/SKILL.md) | core | Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it. |
-| [subtract-before-you-add](./skills/principle-subtract-before-you-add/SKILL.md) | core | Remove dead weight, redundant validators, and stub references first, then build on the simpler base. |
-| [minimize-reader-load](./skills/principle-minimize-reader-load/SKILL.md) | core | Count layers between question and answer, and hidden state in the reader's head; collapse one-caller wrappers and shrink mutable scope. |
-| [outcome-oriented-execution](./skills/principle-outcome-oriented-execution/SKILL.md) | core | Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code. |
-| [experience-first](./skills/principle-experience-first/SKILL.md) | core | Choose user delight over implementation convenience; ship fewer polished features over more rough ones. |
-| [exhaust-the-design-space](./skills/principle-exhaust-the-design-space/SKILL.md) | core | Build 2-3 competing prototypes and compare side by side before committing. |
-| [build-the-lever](./skills/principle-build-the-lever/SKILL.md) | core | Apply to any non-trivial work, not just bulk work: edits, migrations, analyses, checks. Build the tool that does it or proves it (codemod, script, generator, or a skill your subagents follow) instead of working by hand. The tool is the artifact a reviewer can rerun. |
-| [model-the-domain](./skills/principle-model-the-domain/SKILL.md) | architecture | Encode the domain in a structure instead of scattered conditionals. |
-| [boundary-discipline](./skills/principle-boundary-discipline/SKILL.md) | architecture | Concentrate guards at system boundaries (CLI, config, network, external APIs); trust internal types and keep business logic in pure functions. |
-| [type-system-discipline](./skills/principle-type-system-discipline/SKILL.md) | architecture | Make illegal states unrepresentable, brand semantic primitives, parse external data at boundaries, exhaust variants, derive from authoritative schemas. |
-| [make-operations-idempotent](./skills/principle-make-operations-idempotent/SKILL.md) | architecture | Converge to the same end state regardless of partial prior runs. |
-| [migrate-callers-then-delete-legacy-apis](./skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md) | architecture | Migrate callers and delete the old API in the same wave instead of preserving compatibility layers. |
-| [separate-before-serializing-shared-state](./skills/principle-separate-before-serializing-shared-state/SKILL.md) | architecture | Eliminate the sharing first; serialize structurally only when one shared writer is a real invariant. |
-| [prove-it-works](./skills/principle-prove-it-works/SKILL.md) | verification | Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'. |
-| [fix-root-causes](./skills/principle-fix-root-causes/SKILL.md) | verification | Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate. |
-| [sequence-verifiable-units](./skills/principle-sequence-verifiable-units/SKILL.md) | verification | Apply to multi-step work (sweeps, migrations, runs of similar edits) and to how you stack commits and PRs. Break work into small units that each end in a verifiable state, check each before the next, and order delivery so the sequence proves itself to a reviewer. |
-| [test-behavior-not-implementation](./skills/principle-test-behavior-not-implementation/SKILL.md) | verification | Apply when you write, change, or keep a test. Assert what the code's users can observe, so the test fails when that behavior breaks and keeps passing when only the internals change. |
-| [explain-the-number](./skills/principle-explain-the-number/SKILL.md) | verification | Apply before you trust, report, or act on a number you measured: a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out that it measured something other than the work you think. |
-| [guard-the-context-window](./skills/principle-guard-the-context-window/SKILL.md) | delegation | Route bulk to subagents; keep summaries in the main thread, not raw payloads. |
-| [never-block-on-the-human](./skills/principle-never-block-on-the-human/SKILL.md) | delegation | Proceed, present the result, let the human course-correct after the fact; reserve confirmation for irreversible actions. |
-| [encode-lessons-in-structure](./skills/principle-encode-lessons-in-structure/SKILL.md) | meta | Encode the rule as a lint, metadata flag, runtime check, or script instead of more text. |
+| `hooks/guard.py` (PreToolUse) | Asks before merging to trunk, force-pushing or pushing to trunk, `reset --hard`, publish/deploy, writing to an outside system through an MCP tool, or editing a file that decides what passes. Grants come from the environment that launches Claude Code; a command cannot grant itself. | 29 unit tests; five deliberate breakages each fail the suite; run live with `claude -p --plugin-dir` (blocked, then allowed with the grant). |
+| `hooks/stop-check.sh` (Stop) | Runs the repo's `scripts/check.sh` before Claude may stop; exit 2 sends the output back. Gives up after three tries. | Unit tests, and live: Claude was sent back and refused to fabricate a file to pass. |
+| `scripts/audit_repo.py` | Read-only audit of a repo: deny rules, protected checks, check script, Stop hook, CI on pull requests, CODEOWNERS, REVIEW.md, branch protection. Reads a git ref, so stale or uncommitted state shows up. Reports UNKNOWN, never "fine", when it cannot see GitHub. | 8 unit tests. On two real repos it matched what I had found by hand. |
+| `/tstack:harden-repo` | Runs the audit, then proposes fixes one at a time from `templates/` and waits for approval. | Run live on a scratch repo; it changed nothing. |
+| `templates/` | `settings.json` (deny rules and Stop hook), `check.sh`, `CODEOWNERS`, `ci.yml` (pull-request trigger, no `if`), `REVIEW.md` (nit cap), `sandbox.json`, `auto-mode.json`, an unattended-run prompt. | JSON validated; the audit tests use the same patterns. |
+| Principles `reversibility-gate`, `protect-the-checks` | Name the two things the post adds that pstack's 24 principles did not cover. | Lint requires every principle to be listed and non-stub. |
+| One autonomy policy in `tstack-mode` | Replaces three contradicting statements with one list of gated actions and one rule: a gate that says no is a dead end, not a puzzle. | Read against the three files that disagreed. |
+| `autonomous-run` preflight and cap | Confirm the gates exist, set an iteration or time cap, commit the decision log on the branch. | Text only; the default cap (20 iterations, 4 hours) is my choice and untested. |
+| Claude Code fixes | `worktree-audit.sh` now reads Claude Code transcripts and marks nothing safe when it cannot tell (a test found it silently treating a missing `rg` as "no chat"); adapter rows for the Cursor built-ins pstack leans on; `comment-reviewer` gets a real read-only tool list; `make-bot-ui` removed (it ran `curl \| sudo sh` and bound `0.0.0.0`). | 3 script tests, plugin validator. |
+| `scripts/lint_plugin.py`, `scripts/check.sh`, CI | Manifest, frontmatter, links, leftover names, README counts, index and stub checks, then hook tests, script tests, 54 `watch-pr` tests and `claude plugin validate`. | Passes locally. CI has not run: there is no remote. |
 
-</details>
+## Install and use
 
-## not shipped here
+```bash
+claude --plugin-dir /path/to/tstack        # load for one session
+```
 
-a few things `tstack-mode` references but doesn't bundle:
+Commands take a `tstack:` prefix: `/tstack:tstack-mode`, `/tstack:harden-repo`, `/tstack:interrogate`. Start work with `/tstack:tstack-mode`; read [docs/harness/claude-code.md](./docs/harness/claude-code.md) once per session (it maps pstack's Cursor names).
 
-- `/deslop` and the `deslop` skill ship in the `cursor-team-kit` plugin.
-- `control-cli` (for CLIs and TUIs) and `control-ui` (for browser, Electron, web) ship in `cursor-team-kit` too.
-- `/create-skill` is a cursor built-in. cursor also ships a built-in `/autopilot` that watches a pr. inside `tstack-mode`, pr-status requests go to the [babysit playbook](./skills/tstack-mode/playbooks/babysit.md) instead.
+The hooks are active whenever the plugin is. Grant what you intend, in the environment that launches Claude Code:
 
-install `cursor-team-kit` alongside tstack if you want the full set.
+| Variable | Effect |
+|---|---|
+| `TSTACK_MERGE_GRANT=1` | allows `gh pr merge`, `origin pr merge` |
+| `TSTACK_DESTRUCTIVE=allow` | allows the force-push, reset, clean, publish and deploy commands the guard watches |
+| `TSTACK_EXTERNAL_WRITES=allow` or `TSTACK_ALLOW_MCP=tool1,tool2` | allows MCP write tools, all or by name |
+| `TSTACK_PROTECT_CHECKS=off` | stops asking before edits to check-deciding files; add globs in `.tstack/protected-paths` |
+| `TSTACK_STOP_CHECK=1` | runs `scripts/check.sh` at Stop on a laptop (cloud sessions run it by default) |
+| `TSTACK_GUARD=off` | disables the guard |
 
-## why are there no planning skills?
+A headless run treats "ask" as "no". That is intended: an unattended run should not merge unless you said so before you left.
 
-cursor already has a great plan mode which works great with tstack. but personally, i don't believe in planning. the best spec is code. if you do want to make a plan, [`/tstack-mode`](./skills/tstack-mode/SKILL.md) covers it, but it's not a default. 
+## What this does not do
 
-## make it yours
+- The guard matches command text, as deny rules do. `sh -c '...'` or a script can slip past it. Branch protection and required CI on the forge are the gates that do not depend on the agent, and only you can set those.
+- It cannot make a second vendor exist. Where a skill wants one and none can run, the report must say `vendor check did not run`.
+- The Stop hook gives up after three tries, so failing code can still get through it. Rerun the checks before merging.
+- The guide chapters are still written for Cursor. 4 of 30 gaps are not done and 3 are documented only; see [docs/gaps.md](./docs/gaps.md).
+- Nothing here has been run on GitHub, or in interactive sessions, or in auto mode.
 
-`tstack-mode` is my style. you may not want exactly that.
+## Layout
 
-type [`/automate-me`](./skills/automate-me/SKILL.md). it mines your recent transcripts, drafts a `<your-name>-mode` skill from how you've actually worked, and routes through tstack underneath. you keep tstack as the base and end up with your own routing skill alongside `tstack-mode`.
-
-models are configurable too. type [`/setup-tstack`](./skills/setup-tstack/SKILL.md). it detects the models you have access to and writes a small always-applied rule mapping each role (code, judgment, the review panels) to a model. every skill reads it and falls back to sensible defaults when the rule is absent, so you override only what you want.
-
-when a default changes, a rule written before the change still pins the old default until you run `/setup-tstack` again. that run replaces the old defaults it recognizes and keeps any other role whose model differs from the default. to drop a pin it does not recognize, delete that role's line or the file first.
-
-## automations
-
-tstack also ships a dormant [benny automation pack](https://github.com/cursor/plugins/tree/main/tstack/automations/benny). benny triages slack issue reports, then reproduces and fixes confirmed bugs with real ui evidence. its files are not registered as slash skills.
-
-to set it up, point cursor at [`FOR_AGENTS.md`](https://github.com/cursor/plugins/blob/main/tstack/automations/benny/FOR_AGENTS.md). setup copies the pack into the target repository at `.cursor/automations/benny/`, enables tstack there for shared skills, and keeps user configuration outside the copied pack. benny runs on cursor automations, so it is cursor-only.
-
-## license
-
-MIT
+`skills/` (62 skills: 35 pstack workflow skills, 24 pstack principles, 2 new principles, `harden-repo`), `agents/`, `hooks/`, `scripts/`, `templates/`, `tests/`, `docs/` (`map.md`, `gaps.md`, pstack's guide, the adapter). Run `bash scripts/check.sh` to check the repo.

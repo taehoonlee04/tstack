@@ -1,0 +1,16 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    # No `if:` on this job. A skipped job counts as passed. Require it by name in branch protection.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bash scripts/check.sh
+    # Do not give this job deploy secrets: it runs as soon as an agent pushes.

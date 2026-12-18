@@ -45,7 +45,7 @@ A run is one agent conversation, including its later turns and any summary of it
 
 ## Where it lives
 
-By default the log is a working artifact, not committed. Keep it at `decisions.tsv` in the work dir, or `.audit/<task-slug>.tsv` when several efforts run at once, and leave it out of git.
+For an attended task the log is a working artifact: keep it at `decisions.tsv` in the work dir, or `.audit/<task-slug>.tsv` when several efforts run at once, and leave it out of git. For unattended work (an autonomous run, an overnight loop, a queue) commit it on the work branch under `.audit/<task-slug>.tsv`, so the reviewer and CI can see it in the PR. A log nobody can see audits nothing.
 
 Commit it only when the work is ambitious enough that a reviewer needs the trail to trust the result.
 
@@ -82,3 +82,5 @@ Read top to bottom, follow the evidence pointers, spot-check. GitHub renders a c
 ## Composing this skill
 
 Other skills route their audit trail here instead of inventing one. Reference it by name and let it own the format. Don't restate the columns.
+
+> **In Claude Code:** another vendor's model cannot be run through the `Agent` tool. If the `codex` CLI or the `codex:codex-rescue` agent is available, use it as the other vendor. If not, run the review on the session model with a fresh context and write `vendor check did not run` next to its verdict. Never call a same-model review independent.

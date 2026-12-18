@@ -1,0 +1,8 @@
+{
+  "autoMode": {
+    "environment": ["$defaults", "Source control: the <your-org> org on GitHub and every repo under it"],
+    "allow": ["$defaults"],
+    "soft_deny": ["$defaults", "Deploying to production needs an explicit request", "Sending a message or changing a record in an outside system (mail, chat, tickets) needs an explicit request"],
+    "hard_deny": ["$defaults", "Never send our code or data to third-party review services"]
+  }
+}

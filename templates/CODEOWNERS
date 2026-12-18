@@ -1,0 +1,9 @@
+# Every file that decides what passes needs a human owner. This only blocks merges once branch
+# protection requires code-owner review (and applies to admins, because the agent pushes as you).
+/.github/            @your-org/your-team
+/.claude/            @your-org/your-team
+/scripts/check.sh    @your-org/your-team
+/tests/acceptance/   @your-org/your-team
+/REVIEW.md           @your-org/your-team
+# Risky paths get a second owner here so the author cannot choose the review tier:
+# /src/payments/     @your-org/your-team @your-org/security

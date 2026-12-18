@@ -48,3 +48,5 @@ Verify the synthesized artifact like any other output, per the **prove-it-works*
 ## Outputs
 
 One synthesized artifact, with a short synthesis note alongside naming the base and why, the cross-judge's verdict or that Phase C skipped the judge, each graft with its source candidate, what was rejected and why, any convergence or dropouts, and the verification result.
+
+> **In Claude Code:** another vendor's model cannot be run through the `Agent` tool. If the `codex` CLI or the `codex:codex-rescue` agent is available, use it as the other vendor. If not, run the review on the session model with a fresh context and write `vendor check did not run` next to its verdict. Never call a same-model review independent.

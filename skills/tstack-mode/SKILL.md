@@ -64,6 +64,11 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 - **Test Behavior, Not Implementation.** Writing, changing, or keeping a test. Assert what the code's users can observe, so the test fails when that behavior breaks and keeps passing when only the internals change.
 - **Explain the Number.** Apply before you measure, and before you trust, report, or act on a number you measured (a speedup, a regression, a throughput, a latency, or an eval result). Find what limits it, and rule out that it measured something other than the work you think.
 
+**Safety**
+
+- **Reversibility Gate.** About to merge, publish, deploy, delete, force-push, or send something to an outside system. If wrong once it cannot be taken back, a code gate stands in front of it, not a sentence.
+- **Protect the Checks.** Writing or relying on a test, check script, hook, CI job or reviewer rule that decides done. The agent being judged must not be able to edit the judge unseen.
+
 **Delegation**
 
 - **Guard the Context Window.** Context fills up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents, keep summaries in the main thread.
@@ -75,11 +80,21 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Autonomy
 
-**Just do it.** Use any MCP tool. Reversible work and external actions (team chat, ticket updates, kicking off evals) proceed without asking.
+**Just do it.** Reversible work proceeds without asking: edits, commits on your own branch, tests, local servers, and reads through any MCP tool.
 
-**Always pause** for irreversible writes: force-push to shared branches, deploys, data deletion, customer messages.
+**Gated in code.** These need the operator's grant, and `hooks/guard.py` asks before each one (a headless run treats "ask" as "no"). See **reversibility-gate**.
 
-**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
+- merge to trunk, including arming auto-merge
+- force-push (your own PR branch with `--force-with-lease` is fine; a shared or protected branch is not), push to trunk, `reset --hard`, `clean -f`, `worktree remove --force`, discarding uncommitted work
+- publish, deploy, infrastructure apply, deleting data
+- any write to an outside system: a chat message, ticket update, email or record. "Outside" means anyone or anything that is not part of this run, so team chat and the ticket tracker count. Kicking off an eval you own does not.
+- editing a file that decides what passes (see **protect-the-checks**)
+
+The grant comes from the operator's environment (`TSTACK_MERGE_GRANT=1`, `TSTACK_DESTRUCTIVE=allow`, `TSTACK_EXTERNAL_WRITES=allow`), never from a command you write. If the hooks are not installed these are only advice, so say so before relying on them.
+
+**Blocked is a dead end, not a question.** Unattended, a gate that says no means: push what you have, write down what is blocking you, and stop that thread. Do not look for another way around it.
+
+**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" keep you going on reversible work. They never lift a gate.
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
 

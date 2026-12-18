@@ -69,12 +69,28 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Transcripts dir: ~/.cursor/projects/<slugified-repo-path>/agent-transcripts.
+# Chat transcripts, to see which worktrees a recent chat touched. Cursor keeps them in
+# ~/.cursor/projects/<path-with-slashes-as-dashes>/agent-transcripts; Claude Code keeps session
+# files in ~/.claude/projects/<path-with-slashes-and-dots-as-dashes> (leading dash kept).
 slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
-transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
+slug_cc=$(printf '%s' "$main_wt" | sed 's#[/.]#-#g')
+tdirs=()
+for d in "$HOME/.cursor/projects/$slug/agent-transcripts" "$HOME/.claude/projects/$slug_cc"; do
+	[ -d "$d" ] && tdirs+=("$d")
+done
+# Search with ripgrep when it is a real binary, else grep. A missing search tool must never look like "no chat found".
+if command -v rg >/dev/null 2>&1 && [ -x "$(command -v rg)" ]; then
+	chat_search() { rg -l -F -e "$1/" -e "$1\"" "${tdirs[@]}" 2>/dev/null; }
+else
+	chat_search() { grep -rlF -e "$1/" -e "$1\"" "${tdirs[@]}" 2>/dev/null; }
+fi
+command -v jq >/dev/null 2>&1 || { echo "error: jq is required" >&2; exit 1; }
+# If no transcript source exists, the in-use check cannot run. Fail safe: nothing is marked safe.
+have_transcripts=no; [ "${#tdirs[@]}" -gt 0 ] && have_transcripts=yes
 now=$(date +%s)
 
 echo "# base: $base"
+[ "$have_transcripts" = yes ] || echo "# WARNING: no chat transcripts found, so the in-use check could not run. Nothing is marked safe."
 printf "SIZE\tAGE\tMERGED\tDIRTY\tREMOTE\tPR\tLAST_CHAT\tBUCKET\tWORKTREE\n"
 
 git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt; do
@@ -111,8 +127,8 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
 	last="-"; last_ts=0
-	if [ -d "$transcripts" ]; then
-		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
+	if [ "$have_transcripts" = yes ]; then
+		f=$(chat_search "$wt" \
 			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
@@ -122,6 +138,7 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	case "$dirty" in wip:*) bucket=hold-wip ;; *)
 		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; *)
 			if [ "$recent" = yes ]; then bucket=verify-recent-chat
+			elif [ "$have_transcripts" != yes ]; then bucket=review
 			elif [ "$merged" = YES ] || [ "$pr" != "-" ]; then bucket=safe
 			else bucket=review; fi ;;
 		esac ;;

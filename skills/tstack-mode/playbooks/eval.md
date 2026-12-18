@@ -23,3 +23,5 @@
 7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. When output quality is human-read prose or judgment, include blinded baseline-vs-variant pairs so the operator can judge quality directly. Synthesize.
 
 **Reply:** variant under test, checks and rubric, per-candidate notes, judge's verdict (if run), blinded pairs (when prose or judgment matters), your synthesis, and a recommendation for whether to promote, trim, or reject the variant.
+
+> **In Claude Code:** another vendor's model cannot be run through the `Agent` tool. If the `codex` CLI or the `codex:codex-rescue` agent is available, use it as the other vendor. If not, run the review on the session model with a fresh context and write `vendor check did not run` next to its verdict. Never call a same-model review independent.

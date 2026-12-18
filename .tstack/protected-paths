@@ -1,0 +1,4 @@
+# globs the tstack guard asks before editing, on top of its defaults
+scripts/lint_plugin.py
+scripts/audit_repo.py
+tests/*

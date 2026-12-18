@@ -12,7 +12,7 @@ Answer the user's question about tstack, hand them a prompt they can send, and l
 
 A message that asks for work, such as "use tstack to fix this bug", is not a help question. Read [`tstack-mode`](../tstack-mode/SKILL.md), do the work under it, and mention once that a Custom Mode keeps it on.
 
-This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before you quote it, and trust it when it disagrees with this map. The links here point into the installed plugin, which the user may not be able to open, so give the user the file's public copy: `https://github.com/cursor/plugins/blob/main/tstack/` followed by its path.
+This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before you quote it, and trust it when it disagrees with this map. The links here point into the installed plugin, which the user may not be able to open, so give the user the file's public copy: `https://github.com/cursor/plugins/blob/main/pstack/` followed by its path.
 
 ## Find out what they need
 
@@ -26,7 +26,7 @@ Infer the need from the message and the conversation. A named situation, such as
 
 Check the state that changes the answer, and mention it only when it does:
 
-- No `~/.cursor/rules/tstack-models.mdc` means `/setup-tstack` hasn't run for this user, so every role uses its default model.
+- No `~/.claude/rules/tstack-models.md` means `/setup-tstack` hasn't run for this user, so every role uses its default model.
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/maintain-formal-verification-skill` if the question touches that code.
 
@@ -45,7 +45,7 @@ Installing changes nothing until the user invokes a skill. Only `/setup-tstack` 
 
 If cost is the worry, say where the tokens go and how to spend fewer. tstack spends extra tokens on subagents and review panels. Rerun `/setup-tstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on Auto or a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/tstack-mode` for work that needs rigor.
 
-tstack is built for Cursor, and it also installs in Claude Code with `/plugin marketplace add cursor/plugins`, then `/plugin install tstack@cursor-plugins`. There, each command takes a `tstack:` prefix, such as `/tstack:tstack-mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names, and a step that needs a Cursor-only feature, such as Bugbot or Automations, is skipped with a one-line note.
+tstack is a Claude Code plugin, forked from pstack. Load it from a local folder with `claude --plugin-dir <path-to-tstack>`. Each command takes a `tstack:` prefix, such as `/tstack:tstack-mode`. The [Claude Code adapter](../../docs/harness/claude-code.md) maps the Cursor names pstack's skills were written in, and a step that needs a Cursor-only feature is skipped with a one-line note.
 
 Other tools can read the skills, because they use the Agent Skills format. But most workflow skills, including `/tstack-mode`, `/how`, and `/teach`, spawn Cursor subagents, some with per-role models, and Custom Modes and `/loop` are Cursor features, so those parts may not work there.
 
@@ -59,7 +59,7 @@ Whether `/tstack-mode` stays on depends on how the user starts it:
 - Option+Enter on Mac or Alt+Enter on Windows, or Use as Mode from the skill entry, makes it a Custom Mode. It stays in context every turn until the user exits the mode, and it stays out of casual turns.
 - Cursor's docs list Custom Modes in the Agents Window and the CLI. Elsewhere, start each new task with `/tstack-mode`.
 
-Link [Cursor's skills docs](https://cursor.com/docs/skills) when this comes up. Mid-chat, "new task" makes the mode match a fresh playbook. `/tstack-mode` already uses `tstack-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `subagent_type: "tstack-agent"`.
+Point to the Claude Code skills documentation when this comes up. Mid-chat, "new task" makes the mode match a fresh playbook. `/tstack-mode` already uses `tstack-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, spawn it with `subagent_type: "tstack-agent"`.
 
 ## Pick a skill
 
@@ -101,7 +101,6 @@ The default answer is `/tstack-mode`, which runs most of the others when its ste
 | Turn what a finished task taught into skill edits | [`/reflect`](../reflect/SKILL.md) |
 | Stop agents from repeating the same mistakes in this repo | [`/correct`](../correct/SKILL.md) |
 | Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | [`/no-prose`](../no-prose/SKILL.md) |
-| Build a page whose buttons wake a Grok Bot over a webhook | [`/make-bot-ui`](../make-bot-ui/SKILL.md) |
 | Find their way around tstack | `/tstack-help` |
 
 If a skill directory next to this one is missing from the table, read its frontmatter and route by its description. The `principle-*` directories are covered under principles below.
@@ -117,7 +116,7 @@ Close calls:
 
 Not in tstack:
 
-- `/deslop`, `control-cli`, and `control-ui` ship in the `cursor-team-kit` plugin.
+- `/deslop`, `control-cli`, and `control-ui` shipped in Cursor's `cursor-team-kit` plugin, which has no Claude Code counterpart. See the adapter.
 - `/loop` and `/create-skill` are Cursor built-ins.
 - tstack has no `/orchestrate` skill. If the slash menu shows `/orchestrate`, another plugin provides it.
 

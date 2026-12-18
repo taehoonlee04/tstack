@@ -46,3 +46,5 @@ Follow the [Eval playbook](../tstack-mode/playbooks/eval.md) of the **tstack-mod
 2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or artifacts, and every case where extra text helped or hurt.
 3. Delete every doc, rule, or skill that fails the pre-registered prune rule. Never rationalize keeping prose that missed the bar.
 4. Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose.
+
+> **In Claude Code:** another vendor's model cannot be run through the `Agent` tool. If the `codex` CLI or the `codex:codex-rescue` agent is available, use it as the other vendor. If not, run the review on the session model with a fresh context and write `vendor check did not run` next to its verdict. Never call a same-model review independent.

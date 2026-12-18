@@ -120,6 +120,16 @@ The compiler enforces three soundness rules:
 
 Tactic extraction elaborates package code, so Lean charts explain proofs and do not replace a standalone build or axiom verification gate.
 
+### Defaults and overrides to know before you trust a verdict
+
+Found by reading the scripts, not documented upstream:
+
+- `STATECHART_LEAN_REPLAY` replaces Lean elaboration with facts read from a JSON file, and `STATECHART_LEAN_EXTRACT_CMD` runs an arbitrary script. Either can produce a clean verdict for a file that has `sorry`. `TLA2TOOLS` and `JAVA` swap the checker without a checksum. Do not gate a PR on a verdict unless those variables are unset.
+- `--view FILE` is imported and executed with your user's rights. Treat a view the agent wrote as code you have not reviewed.
+- Children inherit the full environment, tokens included.
+- Output defaults to beside the input file, often inside the repo, and `lake setup-file` can create `.lake/` in your package. Pass `--out` a scratch folder and copy the Lean package first.
+- The TLC jar and Lean zips are sha256-pinned; Java is installed through mise without a checksum here.
+
 ## Show the chart
 
 Show `chart.mmd` for TLA+, or `lemmas.mmd` first with `proof.mmd` as an optional drill-down for Lean 4, as `mermaid` code blocks.
