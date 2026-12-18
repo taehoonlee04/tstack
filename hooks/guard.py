@@ -17,12 +17,19 @@ scripts can slip past. This is a backstop; the real gates are branch protection 
 human in the environment that launches Claude Code; a grant written inside a command does not count.
 Unknown tools and unknown verbs are allowed (fail open); an unparseable input asks.
 """
-import fnmatch, json, os, re, sys
+import fnmatch, json, os, re, subprocess, sys
+
+HARNESS = "claude"   # set in main(): "claude" or "codex"
 
 def env(name, default=""):
     return os.environ.get(name, default)
 
 def decide(decision, reason):
+    if HARNESS == "codex":
+        reason = reason.replace("launches Claude Code", "launches Codex")
+        if decision == "ask":
+            decision = CODEX_ASK
+            reason += " (Codex cannot prompt at this point, so this is a hard block.)"
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": decision,
@@ -31,6 +38,9 @@ def decide(decision, reason):
 
 def allow():
     sys.exit(0)
+
+# Codex 0.172 ignores "ask" and lets the call through (verified live, see docs/harness/codex.md), so under Codex every gate is a hard deny.
+CODEX_ASK = "deny"
 
 PROTECTED_BRANCH = r"(?:main|master|trunk|production|prod|release[-/\w.]*)"
 
@@ -77,7 +87,33 @@ def protected_globs(root):
         pass
     return globs
 
+def project_root(data):
+    if env("CLAUDE_PROJECT_DIR"):
+        return env("CLAUDE_PROJECT_DIR")
+    cwd = data.get("cwd") or os.getcwd()
+    try:
+        out = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
+    except Exception:
+        pass
+    return cwd
+
+PATCH_PATHS = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$", re.M)
+
+def check_protected(path, root, cwd):
+    try:
+        rel = os.path.relpath(os.path.realpath(path if os.path.isabs(path) else os.path.join(cwd, path)), os.path.realpath(root))
+    except ValueError:
+        return
+    if rel.startswith(".."):
+        return
+    for g in protected_globs(root):
+        if fnmatch.fnmatch(rel, g):
+            decide("ask", f"{rel} decides what passes (a test, check, hook, CI or ownership file). The agent should not edit what judges it without you seeing the change. Set TSTACK_PROTECT_CHECKS=off to disable.")
+
 def main():
+    global HARNESS
     if env("TSTACK_GUARD") == "off":
         allow()
     try:
@@ -86,6 +122,11 @@ def main():
         tin = data.get("tool_input") or {}
     except Exception as e:  # unparseable: ask, do not silently pass
         decide("ask", f"could not parse hook input ({e.__class__.__name__}); asking instead of guessing")
+    argv = sys.argv[1:]
+    if "--harness" in argv and argv.index("--harness") + 1 < len(argv):
+        HARNESS = argv[argv.index("--harness") + 1]
+    elif "turn_id" in data or tool == "apply_patch":
+        HARNESS = "codex"
 
     if tool == "Bash":
         cmd = tin.get("command", "") or ""
@@ -116,20 +157,19 @@ def main():
             decide("ask", f"{tool} looks like a write to an external system (a message, ticket or record leaves the machine and cannot be recalled). Allow it per call, list it in TSTACK_ALLOW_MCP, or set TSTACK_EXTERNAL_WRITES=allow.")
         allow()
 
-    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"):
         if env("TSTACK_PROTECT_CHECKS") == "off":
             allow()
-        path = tin.get("file_path") or tin.get("notebook_path") or ""
-        root = env("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-        try:
-            rel = os.path.relpath(os.path.realpath(path), os.path.realpath(root)) if os.path.isabs(path) else path
-        except ValueError:
-            allow()
-        if rel.startswith(".."):
-            allow()
-        for g in protected_globs(root):
-            if fnmatch.fnmatch(rel, g):
-                decide("ask", f"{rel} decides what passes (a test, check, hook, CI or ownership file). The agent should not edit what judges it without you seeing the change. Set TSTACK_PROTECT_CHECKS=off to disable.")
+        root = project_root(data)
+        cwd = data.get("cwd") or root
+        if tool == "apply_patch":
+            patch = tin.get("command") or tin.get("patch") or tin.get("input") or ""
+            for path in PATCH_PATHS.findall(patch if isinstance(patch, str) else ""):
+                check_protected(path, root, cwd)
+        else:
+            path = tin.get("file_path") or tin.get("notebook_path") or ""
+            if path:
+                check_protected(path, root, cwd)
         allow()
 
     allow()

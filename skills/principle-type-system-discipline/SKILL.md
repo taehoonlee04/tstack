@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Type System Discipline
 
-In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in tstack skills to Claude Code.
+In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in tstack skills to Claude Code. In Codex, read [the Codex notes](../../docs/harness/codex.md) instead.
 
 Make the compiler reject impossible states, mismatched primitives, and unhandled variants.
 

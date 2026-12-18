@@ -100,6 +100,52 @@ class ProtectChecks(unittest.TestCase):
     def test_off(self):
         self.assertEqual(self.edit("scripts/check.sh", {"TSTACK_PROTECT_CHECKS": "off"}), "allow")
 
+class CodexGuard(unittest.TestCase):
+    """Codex sends the same fields, a `turn_id`, `Bash` for shell and `apply_patch` for edits. It ignores "ask"."""
+    def setUp(self):
+        self.d = os.path.realpath(tempfile.mkdtemp())
+        subprocess.run(["git", "init", "-q", "-b", "main", self.d], check=True)
+    def call(self, tool, tin, cwd=None, env=None):
+        payload = {"tool_name": tool, "tool_input": tin, "turn_id": "t1", "cwd": cwd or self.d, "hook_event_name": "PreToolUse"}
+        return guard(payload, env)
+    def patch(self, *paths, verb="Add File"):
+        return "*** Begin Patch\n" + "".join(f"*** {verb}: {p}\n+x\n" for p in paths) + "*** End Patch"
+    def test_ask_becomes_deny_and_names_codex(self):
+        d, why = self.call("Bash", {"command": "gh pr merge 5"})
+        self.assertEqual(d, "deny"); self.assertIn("launches Codex", why); self.assertNotIn("Claude Code", why)
+        self.assertIn("hard block", why)
+    def test_claude_payload_still_asks(self):
+        self.assertEqual(bash("gh pr merge 5"), "ask")
+    def test_harness_flag_forces_codex(self):
+        e = dict(CLEAN)
+        p = subprocess.run(["python3", str(GUARD), "--harness", "codex"], input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "git reset --hard"}}), capture_output=True, text=True, env=e)
+        self.assertEqual(json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+    def test_grant_still_allows(self):
+        self.assertEqual(self.call("Bash", {"command": "gh pr merge 5"}, env={"TSTACK_MERGE_GRANT": "1"})[0], "allow")
+    def test_apply_patch_to_protected_path_denied(self):
+        for verb in ("Add File", "Update File", "Delete File"):
+            self.assertEqual(self.call("apply_patch", {"command": self.patch("scripts/check.sh", verb=verb)})[0], "deny", verb)
+    def test_apply_patch_move_to_protected_path_denied(self):
+        patch = "*** Begin Patch\n*** Update File: notes.txt\n*** Move to: .github/workflows/ci.yml\n*** End Patch"
+        self.assertEqual(self.call("apply_patch", {"command": patch})[0], "deny")
+    def test_apply_patch_one_protected_among_many_denied(self):
+        self.assertEqual(self.call("apply_patch", {"command": self.patch("src/a.py", "REVIEW.md", "src/b.py")})[0], "deny")
+    def test_apply_patch_normal_files_allowed(self):
+        self.assertEqual(self.call("apply_patch", {"command": self.patch("src/app.py", "README.md")})[0], "allow")
+    def test_patch_paths_are_relative_to_cwd_not_root(self):
+        sub = os.path.join(self.d, "pkg"); os.makedirs(sub)
+        # pkg/scripts/check.sh is a different file from <root>/scripts/check.sh
+        self.assertEqual(self.call("apply_patch", {"command": self.patch("scripts/check.sh")}, cwd=sub)[0], "allow")
+        self.assertEqual(self.call("apply_patch", {"command": self.patch("../scripts/check.sh")}, cwd=sub)[0], "deny")
+    def test_root_found_from_git_when_no_project_env(self):
+        sub = os.path.join(self.d, "deep", "er"); os.makedirs(sub)
+        abs_path = os.path.join(self.d, "scripts", "check.sh")
+        self.assertEqual(self.call("apply_patch", {"command": self.patch(abs_path)}, cwd=sub)[0], "deny")
+    def test_protect_off_allows_patch(self):
+        self.assertEqual(self.call("apply_patch", {"command": self.patch("scripts/check.sh")}, env={"TSTACK_PROTECT_CHECKS": "off"})[0], "allow")
+    def test_mcp_write_denied_under_codex(self):
+        self.assertEqual(self.call("mcp__x__send_message", {})[0], "deny")
+
 class Robustness(unittest.TestCase):
     def test_unparseable_asks(self):
         self.assertEqual(guard(None, raw="not json")[0], "ask")

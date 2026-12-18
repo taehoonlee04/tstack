@@ -8,7 +8,7 @@
 # hold a session forever). That means failing code can still get past this hook: rerun the checks
 # before merging, and keep CI as the gate that does not depend on the agent.
 [ -n "$TSTACK_STOP_DISABLE" ] && exit 0
-root="${CLAUDE_PROJECT_DIR:-$PWD}"
+root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")}"
 [ -f "$root/scripts/check.sh" ] || exit 0
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || [ "$TSTACK_STOP_CHECK" = "1" ] || exit 0
 cd "$root" || exit 2

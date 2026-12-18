@@ -1,0 +1,25 @@
+{
+  "name": "tstack",
+  "version": "0.1.0",
+  "description": "pstack's rigorous agent workflows, plus the enforcement layer the Claude Code best-practices post asks for: hooks, deny-rule and CI templates, a repo auditor, and an unattended-run contract.",
+  "author": {
+    "name": "Taehoon Lee"
+  },
+  "license": "MIT",
+  "keywords": ["tstack", "workflow", "principles", "subagents", "enforcement", "hooks", "unattended-runs"],
+  "skills": "./skills/",
+  "hooks": {},
+  "interface": {
+    "displayName": "tstack",
+    "shortDescription": "Rigorous agent workflows with enforced gates for merges, destructive commands and outside writes.",
+    "longDescription": "tstack is a fork of pstack. It adds hooks that gate merges, destructive commands, outside writes and edits to the files that decide what passes; a read-only repo auditor; CI, CODEOWNERS and deny-rule templates; and an unattended-run contract. Hooks for Codex are installed with scripts/codex_hooks.py, not by the plugin.",
+    "developerName": "Taehoon Lee",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Use $tstack-mode to do this task with verified work.",
+      "Use $harden-repo to audit this repo before I hand it an unattended task.",
+      "Use $interrogate to try to break this diff."
+    ]
+  }
+}

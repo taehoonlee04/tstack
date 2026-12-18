@@ -1,5 +1,7 @@
 # Gaps found in pstack, and what tstack did about each
 
+Rows 1 to 30 come from the readers. Row 31 was added when Codex support was built.
+
 Source: the five readers' gap lists in [map.md](./map.md) (pstack 0.15.51, baseline commit `695d087`), checked against the Claude Code best-practices post. Each gap is classed with a principle pstack itself preaches, because the point is that the plugin did not apply its own rules to itself.
 
 Status words: **Fixed** (changed, with a check that fails if it regresses), **Partial** (some of it), **Documented** (written down, code unchanged), **Not done**.
@@ -36,10 +38,12 @@ Status words: **Fixed** (changed, with a check that fails if it regresses), **Pa
 | 28 | "Name each principle that shaped a decision" is an honor-system rule (B4) | P1 | encode-lessons-in-structure | **Not done** | Nothing checks it. |
 | 29 | Overlapping skills (how/why/teach, bro/unslop, sharpen/reframe/in-your-own-words, ketchup/ketchup-video, no-prose/correct) (D) | P1 | laziness-protocol | **Not done** | Deliberate: merging breaks routing and I could not test the result. Candidates stay listed in map.md. |
 | 30 | Guide chapters are written for Cursor and still say `.cursor/...` | docs | (internal) | **Documented** | Banner and install fix only. |
+| 31 | Not loadable in Codex (added later, not from the maps) | portability | (internal) | **Partial** | Codex manifest and marketplace, `scripts/codex_hooks.py`, `docs/harness/codex.md`; lint keeps the two manifests in sync. Verified live in an isolated `CODEX_HOME` (see README). Found there: Codex ignores a hook's "ask" (the first guard test let a merge through), so Codex gates are hard denies; plugin-delivered hooks did not fire, so hooks install by script. Not verified: subagent spawning, MCP tool names, `$tstack:` syntax. |
 
 ## Not checked at all
 
-- A live install of the plugin from GitHub (CI has run; no marketplace install has been tried). Branch protection on `main` is not set.
+- A live install of the plugin from GitHub in either harness (CI has run; the Codex marketplace install was tried from a local path only). Branch protection on `main` is not set.
+- Under Codex: subagent spawning, MCP tool names under the guard, the `$tstack:` invocation syntax, hooks delivered by a marketplace install, trust review in the interactive `/hooks` UI (tests used the bypass flag), the Codex desktop app, Windows.
 - Whether the ask-gates behave the same in interactive sessions as in the headless runs I used, and in auto mode.
 - Whether `paths` or `disable-model-invocation` wins for `typescript-best-practices`.
 - The 223 statechart test-corpus files; the Lean `Extract.lean` (58 KB); the `watch-pr` test files and `bun.lock`.

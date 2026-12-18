@@ -33,6 +33,30 @@ except Exception as e:
     bad(f"manifest unreadable: {e}")
     m = {}
 
+# 1b. Codex manifest and marketplace must match the Claude manifest and point at real paths
+cx = ROOT / ".codex-plugin" / "plugin.json"
+try:
+    c = json.loads(cx.read_text())
+    for key in ("name", "version", "description"):
+        if c.get(key) != m.get(key):
+            bad(f".codex-plugin/plugin.json: {key} differs from .claude-plugin/plugin.json")
+    if c.get("skills") != "./skills/":
+        bad(".codex-plugin/plugin.json: skills must be ./skills/")
+    if c.get("hooks") != {}:
+        bad('.codex-plugin/plugin.json: hooks must be {} (hooks are installed by scripts/codex_hooks.py; auto-discovery would run hooks/hooks.json, which uses Claude variables)')
+except Exception as e:
+    bad(f".codex-plugin/plugin.json unreadable: {e}")
+mk = ROOT / ".agents" / "plugins" / "marketplace.json"
+try:
+    mj = json.loads(mk.read_text())
+    ent = [x for x in mj.get("plugins", []) if x.get("name") == "tstack"]
+    if len(ent) != 1:
+        bad(".agents/plugins/marketplace.json: want exactly one tstack entry")
+    elif not (ROOT / ent[0]["source"]["path"] / ".codex-plugin" / "plugin.json").exists():
+        bad(".agents/plugins/marketplace.json: source path does not contain .codex-plugin/plugin.json")
+except Exception as e:
+    bad(f".agents/plugins/marketplace.json unreadable: {e}")
+
 # 2. skill frontmatter
 skills = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
 for d in skills:
