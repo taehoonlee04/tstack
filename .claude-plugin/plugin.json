@@ -1,21 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "pstack",
-  "version": "0.15.51",
-  "description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+  "name": "tstack",
+  "version": "0.1.0",
+  "description": "pstack's rigorous agent workflows, plus the enforcement layer the Claude Code best-practices post asks for: hooks, deny-rule and CI templates, a repo auditor, and an unattended-run contract.",
   "author": {
-    "name": "Lauren Tan"
+    "name": "Taehoon Lee"
   },
-  "homepage": "https://github.com/cursor/plugins/tree/main/pstack",
-  "repository": "https://github.com/cursor/plugins",
   "license": "MIT",
   "keywords": [
-    "pstack",
-    "poteto-mode",
+    "tstack",
     "workflow",
     "principles",
-    "agent-style",
     "subagents",
-    "unslop"
+    "enforcement",
+    "hooks",
+    "unattended-runs"
   ]
 }
