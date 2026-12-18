@@ -26,7 +26,7 @@ I read all 60 pstack skills, the playbooks, the scripts and the docs against the
 | One autonomy policy in `tstack-mode` | Replaces three contradicting statements with one list of gated actions and one rule: a gate that says no is a dead end, not a puzzle. | Read against the three files that disagreed. |
 | `autonomous-run` preflight and cap | Confirm the gates exist, set an iteration or time cap, commit the decision log on the branch. | Text only; the default cap (20 iterations, 4 hours) is my choice and untested. |
 | Claude Code fixes | `worktree-audit.sh` now reads Claude Code transcripts and marks nothing safe when it cannot tell (a test found it silently treating a missing `rg` as "no chat"); adapter rows for the Cursor built-ins pstack leans on; `comment-reviewer` gets a real read-only tool list; `make-bot-ui` removed (it ran `curl \| sudo sh` and bound `0.0.0.0`). | 3 script tests, plugin validator. |
-| `scripts/lint_plugin.py`, `scripts/check.sh`, CI | Manifest, frontmatter, links, leftover names, README counts, index and stub checks, then hook tests, script tests, 54 `watch-pr` tests and `claude plugin validate`. | Passes locally. CI has not run: there is no remote. |
+| `scripts/lint_plugin.py`, `scripts/check.sh`, CI | Manifest, frontmatter, links, leftover names, README counts, index and stub checks, then hook tests, script tests, 54 `watch-pr` tests and `claude plugin validate`. | Passes locally and on GitHub Actions (Ubuntu, one run at `06527c5`: lint, 40 unit tests, 54 `watch-pr` tests). The runner has no `claude` CLI, so the plugin validator is skipped there. |
 
 ## Install and use
 
@@ -55,7 +55,7 @@ A headless run treats "ask" as "no". That is intended: an unattended run should 
 - It cannot make a second vendor exist. Where a skill wants one and none can run, the report must say `vendor check did not run`.
 - The Stop hook gives up after three tries, so failing code can still get through it. Rerun the checks before merging.
 - The guide chapters are still written for Cursor. 4 of 30 gaps are not done and 3 are documented only; see [docs/gaps.md](./docs/gaps.md).
-- Nothing here has been run on GitHub, or in interactive sessions, or in auto mode.
+- The hooks have only been exercised in headless runs, not interactive sessions or auto mode. GitHub-side settings (branch protection, required checks) are not configured on this repo.
 
 ## Layout
 

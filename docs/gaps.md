@@ -29,7 +29,7 @@ Status words: **Fixed** (changed, with a check that fails if it regresses), **Pa
 | 21 | Four principle leaves are stubs (B1) | P1 | subtract-before-you-add | **Fixed** | Rule moved into the body; lint fails on a stub leaf. |
 | 22 | README and index are hand-copied from the leaves with no drift check (B10) | P6 | build-the-lever | **Partial** | Lint checks counts and that the index lists every principle. README table text is not generated. |
 | 23 | Principles barely cover P3, P4, P6, P7 (B11) | P3 P4 P6 P7 | (post) | **Partial** | Two principles added (reversibility-gate, protect-the-checks). Nothing for sandbox or review tiering beyond templates. |
-| 24 | The one tool's tests never ran in CI (A9) | P6 | prove-it-works | **Fixed** | `scripts/check.sh` runs lint, unit tests, `watch-pr` tests (54) and the plugin validator; `.github/workflows/check.yml` runs it on pull requests, no `if`. CI itself has not run: there is no GitHub remote. |
+| 24 | The one tool's tests never ran in CI (A9) | P6 | prove-it-works | **Fixed** | `scripts/check.sh` runs lint, unit tests, `watch-pr` tests (54) and the plugin validator; `.github/workflows/check.yml` runs it on pull requests, no `if`. CI ran once on GitHub (Ubuntu) after the push to `github.com/taehoonlee04/tstack` and passed; `claude plugin validate` is skipped there because the runner has no `claude` CLI. |
 | 25 | PR body "under 40 lines" vs "40 lines at most" (A18) | X | (internal) | **Fixed** | One wording. |
 | 26 | `package.json` pins `bun-types` and `typescript` to `latest` (A16) | P6 | (internal) | **Not done** | `bun.lock` with `--frozen-lockfile` governs the install; dev-only. |
 | 27 | `recall`, `automate-me`, `reflect` still describe Cursor transcript paths and a system-prompt pointer that does not exist in Claude Code (D3, D14) | portability | (internal) | **Not done** | The adapter maps the path; the skills' own text is unchanged. |
@@ -39,7 +39,7 @@ Status words: **Fixed** (changed, with a check that fails if it regresses), **Pa
 
 ## Not checked at all
 
-- A live GitHub install and CI run (no remote exists).
+- A live install of the plugin from GitHub (CI has run; no marketplace install has been tried). Branch protection on `main` is not set.
 - Whether the ask-gates behave the same in interactive sessions as in the headless runs I used, and in auto mode.
 - Whether `paths` or `disable-model-invocation` wins for `typescript-best-practices`.
 - The 223 statechart test-corpus files; the Lean `Extract.lean` (58 KB); the `watch-pr` test files and `bun.lock`.
